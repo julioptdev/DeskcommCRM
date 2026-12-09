@@ -7750,8 +7750,6 @@ begin
 end
 $comentarios$;
 
-notify pgrst, 'reload schema';
-
 -- ---- snooze por conversa (migration 0062) ----
 alter table conversations
   add column if not exists snooze_until timestamptz,
@@ -98149,5 +98147,18 @@ comment on column public.channel_sessions.health_probe_at is
 -- não é o dono majoritário. Sem esta segunda passada o `public` terminaria a atualização
 -- divergente de novo, e a próxima seria a que quebra.
 do $f$ begin perform public.fn_normalizar_posse_do_public(); end $f$;
+
+-- 9600 — catálogo Stripe por plano. Nulo preserva o checkout com preço dinâmico.
+alter table public.cobranca_planos
+  add column if not exists stripe_price_id text,
+  add column if not exists stripe_setup_price_id text;
+
+alter table public.cobranca_planos
+  drop constraint if exists cobranca_planos_stripe_price_id_formato,
+  add constraint cobranca_planos_stripe_price_id_formato
+    check (stripe_price_id is null or stripe_price_id ~ '^price_[A-Za-z0-9]+$'),
+  drop constraint if exists cobranca_planos_stripe_setup_price_id_formato,
+  add constraint cobranca_planos_stripe_setup_price_id_formato
+    check (stripe_setup_price_id is null or stripe_setup_price_id ~ '^price_[A-Za-z0-9]+$');
 
 notify pgrst, 'reload schema';

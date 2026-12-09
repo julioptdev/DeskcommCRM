@@ -446,7 +446,13 @@ export function criarAdaptadorStripe(dep: DependenciasDaStripe): AdaptadorDeCobr
     p: Parameters<AdaptadorDeCobranca["iniciarAssinatura"]>[0],
   ): ReturnType<AdaptadorDeCobranca["iniciarAssinatura"]> {
     const orgId = UUID.parse(p.orgId);
-    const produto = await garantirProduto(p.plano);
+    const lineItems =
+      p.plano.stripePriceId === null || p.plano.stripePriceId === undefined
+        ? [{ price_data: precoRecorrente(p.plano, await garantirProduto(p.plano)), quantity: 1 }]
+        : [
+            { price: p.plano.stripePriceId, quantity: 1 },
+            ...(p.plano.stripeSetupPriceId ? [{ price: p.plano.stripeSetupPriceId, quantity: 1 }] : []),
+          ];
     const trialEnd =
       p.trialAte !== null && p.trialAte.getTime() - agora().getTime() >= TESTE_MINIMO_MS + FOLGA_DO_TESTE_MS
         ? Math.floor(p.trialAte.getTime() / 1000)
@@ -463,7 +469,7 @@ export function criarAdaptadorStripe(dep: DependenciasDaStripe): AdaptadorDeCobr
           mode: "subscription",
           customer: p.clienteRef,
           client_reference_id: orgId,
-          line_items: [{ price_data: precoRecorrente(p.plano, produto), quantity: 1 }],
+          line_items: lineItems,
           subscription_data: { metadata: metadados, trial_end: trialEnd },
           metadata: metadados,
           success_url: sucesso.toString(),
@@ -605,10 +611,13 @@ export function criarAdaptadorStripe(dep: DependenciasDaStripe): AdaptadorDeCobr
     const caminho = `/subscriptions/${encodeURIComponent(p.assinaturaRef)}`;
     const item = ler(assinaturaDaStripe, await chamar("GET", caminho)).items.data[0];
     if (!item) throw new ErroDoProvedor(null, "assinatura_sem_item", false);
-    const produto = await garantirProduto(p.plano);
+    const itemDoPlano =
+      p.plano.stripePriceId === null || p.plano.stripePriceId === undefined
+        ? { price_data: precoRecorrente(p.plano, await garantirProduto(p.plano)) }
+        : { price: p.plano.stripePriceId };
     // Sem proração automática: o período pago foi ajustado pela cobrança avulsa; a próxima fatura sai com o novo preço, sem mover a âncora.
     await chamar("POST", caminho, {
-      items: [{ id: item.id, price_data: precoRecorrente(p.plano, produto) }],
+      items: [{ id: item.id, ...itemDoPlano }],
       proration_behavior: "none",
       metadata: { plano_id: p.plano.id },
     });

@@ -432,6 +432,21 @@ describe("garantirCliente e iniciarAssinatura", () => {
     expect(checkout?.headers.get("idempotency-key")).toBe(`${base.chaveIdempotencia}:checkout`);
   });
 
+  it("⭐ preço de catálogo: não cria produto e cobra a implementação única junto da primeira assinatura", async () => {
+    const { adaptador, chamadas } = montar({ "POST /checkout/sessions": SESSAO });
+    await adaptador.iniciarAssinatura({
+      ...base,
+      plano: { ...PLANO, stripePriceId: "price_recorrente", stripeSetupPriceId: "price_implementacao" },
+    });
+    expect(chamadas.map((c) => c.rota)).toEqual(["POST /checkout/sessions"]);
+    expect(Object.fromEntries(chamadas[0]?.corpo ?? [])).toMatchObject({
+      "line_items[0][price]": "price_recorrente",
+      "line_items[0][quantity]": "1",
+      "line_items[1][price]": "price_implementacao",
+      "line_items[1][quantity]": "1",
+    });
+  });
+
   it("⭐ plano em dólar ou euro (migration 9332): o Checkout cobra na moeda do plano e a página segue o navegador", async () => {
     for (const [moeda, esperada] of [["USD", "usd"], ["EUR", "eur"]] as const) {
       const { adaptador, chamadas } = montar({ "POST /products": { corpo: { id: PRODUTO } }, "POST /checkout/sessions": SESSAO });
@@ -727,6 +742,20 @@ describe("trocarPlano, cancelarNoFim, prepararWebhook e portal", () => {
     await adaptador.trocarPlano({ assinaturaRef: "sub_1QfixtureAtiva", plano: { ...NOVO, moeda: "EUR" } });
     const post = chamadas.find((c) => c.rota === "POST /subscriptions/sub_1QfixtureAtiva");
     expect(Object.fromEntries(post?.corpo ?? [])).toMatchObject({ "items[0][price_data][currency]": "eur" });
+  });
+
+  it("trocarPlano com preço de catálogo troca só o item recorrente, nunca reaplica a implementação", async () => {
+    const { adaptador, chamadas } = montar({
+      "GET /subscriptions/sub_1QfixtureAtiva": { corpo: objetos.assinatura },
+      "POST /subscriptions/sub_1QfixtureAtiva": { corpo: objetos.assinatura },
+    });
+    await adaptador.trocarPlano({
+      assinaturaRef: "sub_1QfixtureAtiva",
+      plano: { ...NOVO, stripePriceId: "price_novo", stripeSetupPriceId: "price_implementacao" },
+    });
+    expect(chamadas.map((c) => c.rota)).toEqual(["GET /subscriptions/sub_1QfixtureAtiva", "POST /subscriptions/sub_1QfixtureAtiva"]);
+    expect(Object.fromEntries(chamadas[1]?.corpo ?? [])).toMatchObject({ "items[0][id]": "si_QfixtureItem", "items[0][price]": "price_novo" });
+    expect(Object.fromEntries(chamadas[1]?.corpo ?? [])).not.toHaveProperty("items[0][price_data][unit_amount]");
   });
 
   it("trocarPlano em assinatura encerrada: a recusa da Stripe sobe não transitória", async () => {

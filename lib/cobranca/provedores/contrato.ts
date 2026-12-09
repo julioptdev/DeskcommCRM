@@ -31,6 +31,10 @@ export interface PlanoParaProvedor {
   /** A moeda do plano (CHECK de `cobranca_planos.moeda`, migration 9332). */
   readonly moeda: Moeda;
   readonly intervalo: Intervalo;
+  /** Price recorrente já existente na Stripe. Ausente = o adaptador cria o preço do plano. */
+  readonly stripePriceId?: string | null;
+  /** Price único cobrado junto da primeira assinatura Stripe (ex.: implementação). */
+  readonly stripeSetupPriceId?: string | null;
 }
 
 /** O que o webhook AUTORIZA: acordar a leitura. Nunca é fonte de estado. */

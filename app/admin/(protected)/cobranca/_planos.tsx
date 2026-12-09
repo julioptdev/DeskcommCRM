@@ -28,6 +28,8 @@ export interface PlanoDaTela {
   max_assentos: number | null;
   max_canais: number | null;
   teto_ia_usd_cents: number | null;
+  stripe_price_id: string | null;
+  stripe_setup_price_id: string | null;
   padrao_no_cadastro: boolean;
   /** false = só o dono atribui (plano negociado): a empresa não o vê nem o escolhe. */
   oferecido_ao_cliente: boolean;
@@ -43,9 +45,13 @@ interface Campos {
   max_assentos: string;
   max_canais: string;
   teto_ia: string;
+  stripe_price_id: string;
+  stripe_setup_price_id: string;
 }
 
-const VAZIO: Campos = { nome: "", preco: "", moeda: "BRL", intervalo: "mes", trial_dias: "14", max_assentos: "", max_canais: "", teto_ia: "" };
+const VAZIO: Campos = {
+  nome: "", preco: "", moeda: "BRL", intervalo: "mes", trial_dias: "14", max_assentos: "", max_canais: "", teto_ia: "", stripe_price_id: "", stripe_setup_price_id: "",
+};
 const AVISO_DE_CAMPOS =
   "Confira os campos do plano: preço a partir de 5,00 na moeda do plano, teste grátis de 0 a 90 dias e limites a partir de 1.";
 
@@ -63,6 +69,8 @@ function corpoDoPlano(c: Campos) {
     max_assentos: inteiroOuNulo(c.max_assentos),
     max_canais: inteiroOuNulo(c.max_canais),
     teto_ia_usd_cents: c.teto_ia.trim() === "" ? null : centavos(c.teto_ia),
+    stripe_price_id: c.stripe_price_id.trim() || null,
+    stripe_setup_price_id: c.stripe_setup_price_id.trim() || null,
   };
 }
 
@@ -76,6 +84,8 @@ function camposDe(p: PlanoDaTela): Campos {
     max_assentos: p.max_assentos === null ? "" : String(p.max_assentos),
     max_canais: p.max_canais === null ? "" : String(p.max_canais),
     teto_ia: p.teto_ia_usd_cents === null ? "" : decimal(p.teto_ia_usd_cents),
+    stripe_price_id: p.stripe_price_id ?? "",
+    stripe_setup_price_id: p.stripe_setup_price_id ?? "",
   };
 }
 
@@ -192,6 +202,20 @@ export function PlanosDaInstalacao({ planos }: { planos: readonly PlanoDaTela[] 
         <div className="space-y-1">
           <Label htmlFor="plano-ia">{t("Teto de uso de IA por mês (US$)")}</Label>
           <Input id="plano-ia" inputMode="decimal" {...campo("teto_ia")} />
+        </div>
+        <div className="space-y-1 rounded-md border p-3">
+          <p className="text-sm font-medium">{t("Catálogo Stripe")}</p>
+          <p className="text-xs text-muted-foreground">
+            {t("Opcional. Ao preencher, o checkout usa os preços já criados na Stripe. A taxa única é cobrada só na primeira assinatura, inclusive durante o teste grátis.")}
+          </p>
+          <div className="mt-2 space-y-1">
+            <Label htmlFor="plano-stripe-price">{t("ID do preço recorrente")}</Label>
+            <Input id="plano-stripe-price" placeholder="price_…" {...campo("stripe_price_id")} />
+          </div>
+          <div className="mt-2 space-y-1">
+            <Label htmlFor="plano-stripe-setup">{t("ID da taxa única de implementação")}</Label>
+            <Input id="plano-stripe-setup" placeholder="price_…" {...campo("stripe_setup_price_id")} />
+          </div>
         </div>
         <p className="text-xs text-muted-foreground">{t("Deixe um limite vazio para não limitar.")}</p>
         <div className="flex flex-wrap gap-2">

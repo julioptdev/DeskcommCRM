@@ -38,6 +38,9 @@ const campos = {
   trial_dias: z.number().int().min(0).max(90),
   padrao_no_cadastro: z.boolean(),
   oferecido_ao_cliente: z.boolean(),
+  /** IDs públicos do catálogo Stripe, nunca credenciais. `null` mantém o preço dinâmico. */
+  stripe_price_id: z.string().regex(/^price_[A-Za-z0-9]+$/, "ID de preço Stripe inválido.").nullable(),
+  stripe_setup_price_id: z.string().regex(/^price_[A-Za-z0-9]+$/, "ID de preço Stripe inválido.").nullable(),
 };
 
 export const novoPlanoSchema = z.strictObject({
@@ -49,6 +52,8 @@ export const novoPlanoSchema = z.strictObject({
   ...TETOS_OPCIONAIS,
   padrao_no_cadastro: campos.padrao_no_cadastro.optional(),
   oferecido_ao_cliente: campos.oferecido_ao_cliente.optional(),
+  stripe_price_id: campos.stripe_price_id.optional(),
+  stripe_setup_price_id: campos.stripe_setup_price_id.optional(),
 });
 
 export const edicaoDoPlanoSchema = z
@@ -64,4 +69,4 @@ export const edicaoDoPlanoSchema = z
  * aqui — a lista digitada não fica sem gate.
  */
 export const COLUNAS_DO_PLANO =
-  "id, nome, preco_cents, moeda, intervalo, trial_dias, max_assentos, max_canais, teto_ia_usd_cents, padrao_no_cadastro, oferecido_ao_cliente, arquivado_em, created_at, updated_at";
+  "id, nome, preco_cents, moeda, intervalo, trial_dias, max_assentos, max_canais, teto_ia_usd_cents, stripe_price_id, stripe_setup_price_id, padrao_no_cadastro, oferecido_ao_cliente, arquivado_em, created_at, updated_at";

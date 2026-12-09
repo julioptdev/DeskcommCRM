@@ -117,6 +117,7 @@ Aba **Planos**:
 | Preço (R$) | A partir de R$ 5,00 |
 | Intervalo de cobrança | Mensal ou Anual |
 | Dias de teste grátis | De 0 a 90; o padrão é 14. **0 = entrada paga:** a empresa que nasce nesse plano fica suspensa até o provedor confirmar o primeiro pagamento |
+| Catálogo Stripe | Opcional: informe o ID `price_…` recorrente já criado na Stripe. Se preencher a taxa única, ela entra somente na primeira assinatura, mesmo com teste grátis. Não use estes campos para Asaas ou Efi. |
 | Máximo de pessoas | Vazio = sem limite |
 | Máximo de números conectados | Vazio = sem limite |
 | Teto de uso de IA por mês (US$) | Só para a empresa que usa a chave de IA da instalação. Com a chave da própria empresa (BYOK), não se aplica |

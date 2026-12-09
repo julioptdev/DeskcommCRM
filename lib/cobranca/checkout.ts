@@ -246,11 +246,19 @@ async function gerarCheckout(
   }
   const [org, plano] = await Promise.all([
     admin.from("organizations").select("legal_name, display_name").eq("id", orgId).maybeSingle(),
-    admin.from("cobranca_planos").select("id, nome, preco_cents, moeda, intervalo").eq("id", lida.plano_id).maybeSingle(),
+    admin.from("cobranca_planos").select("id, nome, preco_cents, moeda, intervalo, stripe_price_id, stripe_setup_price_id").eq("id", lida.plano_id).maybeSingle(),
   ]);
   if (org.error || plano.error || !plano.data) throw new Error("cobranca: empresa ou plano ilegível no checkout");
   const nomes = org.data as { legal_name: string | null; display_name: string } | null;
-  const p = plano.data as { id: string; nome: string; preco_cents: number; moeda: Moeda; intervalo: Intervalo };
+  const p = plano.data as {
+    id: string;
+    nome: string;
+    preco_cents: number;
+    moeda: Moeda;
+    intervalo: Intervalo;
+    stripe_price_id: string | null;
+    stripe_setup_price_id: string | null;
+  };
   const clienteRef =
     lida.provedor_cliente_id ??
     (await ad.garantirCliente({ id: orgId, nome: nomes?.legal_name || nomes?.display_name || orgId, email: quem.email, documento: quem.documento }));
@@ -272,7 +280,15 @@ async function gerarCheckout(
   const inicio = await ad.iniciarAssinatura({
     clienteRef,
     orgId,
-    plano: { id: p.id, nome: p.nome, precoCents: p.preco_cents, moeda: p.moeda, intervalo: p.intervalo },
+    plano: {
+      id: p.id,
+      nome: p.nome,
+      precoCents: p.preco_cents,
+      moeda: p.moeda,
+      intervalo: p.intervalo,
+      stripePriceId: p.stripe_price_id,
+      stripeSetupPriceId: p.stripe_setup_price_id,
+    },
     trialAte: lida.estado === "trial" && lida.trial_ate ? new Date(lida.trial_ate) : null,
     urlDeVolta: quem.urlDeVolta,
     chaveIdempotencia: quem.chaveIdempotencia,

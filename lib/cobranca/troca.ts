@@ -83,6 +83,8 @@ interface Plano {
   max_canais: number | null;
   arquivado_em: string | null;
   oferecido_ao_cliente: boolean;
+  stripe_price_id: string | null;
+  stripe_setup_price_id: string | null;
 }
 
 const EM_DIVIDA: readonly EstadoDaAssinatura[] = ["em_atraso", "cancelada"];
@@ -112,7 +114,7 @@ async function limparSessaoExpirada(admin: SupabaseClient, orgId: string, sessao
 async function lerPlanoCompleto(admin: SupabaseClient, id: string): Promise<Plano | null | "erro"> {
   const { data, error } = await admin
     .from("cobranca_planos")
-    .select("id, nome, preco_cents, moeda, intervalo, max_assentos, max_canais, arquivado_em, oferecido_ao_cliente")
+    .select("id, nome, preco_cents, moeda, intervalo, max_assentos, max_canais, arquivado_em, oferecido_ao_cliente, stripe_price_id, stripe_setup_price_id")
     .eq("id", id)
     .maybeSingle();
   if (error) return "erro";
@@ -242,7 +244,15 @@ export async function trocarPlanoDaOrg(
   const aoProvedor = (p: Plano) =>
     adaptadorDe(provedorDaTroca!.provedor).trocarPlano({
       assinaturaRef: provedorDaTroca!.ref,
-      plano: { id: p.id, nome: p.nome, precoCents: p.preco_cents, moeda: p.moeda, intervalo: p.intervalo },
+      plano: {
+        id: p.id,
+        nome: p.nome,
+        precoCents: p.preco_cents,
+        moeda: p.moeda,
+        intervalo: p.intervalo,
+        stripePriceId: p.stripe_price_id,
+        stripeSetupPriceId: p.stripe_setup_price_id,
+      },
     });
   // O preço no provedor tem de ser o do que o banco registra (agendado, senão o atual).
   // Relê a linha (outra troca pode ter vencido a corrida); se a leitura falha, vale o que líamos.
